@@ -68,10 +68,24 @@ def main():
     ap.add_argument("--max-seq-len", type=int, default=8192)
     ap.add_argument("--grad-accum", type=int, default=32)
     ap.add_argument("--seed", type=int, default=20261218)
+    ap.add_argument("--wandb-project", default="cot-analyse")
+    ap.add_argument("--wandb-entity", default="zrpchuang-south-china-university-of-technology")
+    ap.add_argument("--wandb-run-name", default="")
+    ap.add_argument("--wandb-key-file", default=str(Path.home() / ".config/cot_gen/wandb.key"))
     args = ap.parse_args()
 
     check_disk_guard(220)
     os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+    report_to = "none"
+    wk_path = Path(args.wandb_key_file)
+    if args.wandb_project and (os.environ.get("WANDB_API_KEY") or wk_path.exists()):
+        if not os.environ.get("WANDB_API_KEY") and wk_path.exists():
+            os.environ["WANDB_API_KEY"] = wk_path.read_text().strip()
+        os.environ["WANDB_PROJECT"] = args.wandb_project
+        if args.wandb_entity:
+            os.environ["WANDB_ENTITY"] = args.wandb_entity
+        report_to = "wandb"
+        print(f"[wandb] enabled project={args.wandb_project} entity={args.wandb_entity} run={args.wandb_run_name}", flush=True)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lora_dir = out_dir / "lora"
@@ -120,7 +134,8 @@ def main():
         bf16=True,
         logging_steps=5,
         save_strategy="no",
-        report_to="none",
+        report_to=report_to,
+        run_name=args.wandb_run_name or None,
         seed=args.seed,
         dataloader_num_workers=2,
         remove_unused_columns=False,

@@ -31,7 +31,10 @@ $PY -u "$REPO/experiments/server_training/02_train_lora.py" \
   --model-dir "$HOME/tmp_cache/models/Qwen3.5-9B" \
   --data "$DATA_DIR/sft_train.jsonl" \
   --out-dir "$RUN_DIR" \
-  --lr "$LR" --epochs 1 --max-seq-len 8192 --grad-accum 32
+  --lr "$LR" --epochs 1 --max-seq-len 8192 --grad-accum 32 \
+  --wandb-project cot-analyse \
+  --wandb-entity zrpchuang-south-china-university-of-technology \
+  --wandb-run-name "$RUN_NAME"
 
 echo "=== [3/4] Eval 100 on GPU $GPU_ID $(date) ==="
 $PY -u "$REPO/experiments/server_training/03_eval_100_local.py" \
