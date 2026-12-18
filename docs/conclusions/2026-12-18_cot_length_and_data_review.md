@@ -61,7 +61,34 @@
 
 ---
 
-## 4. 下一步构造与验证原则
+## 4. 论文写作素材：思考长度坍塌作为 Off-Policy Gap 的直接实证
+
+> 本节专门保留用于后续论文的 Introduction / Preliminary Analysis / Discussion。配套图表原始文件已归档在 [reasoning_length.png](../../baseline_method/docs/reviews/2026-10-25_10k_training/figures/reasoning_length.png)。
+
+### 4.1 核心论点（Paper-Ready Framing）
+现有逆向 CoT 研究（如 SSR, arXiv:2602.14469）主要聚焦于 **Train–Inference Answer Gap**（构造时可见答案导致后验合理化）。我们的实证揭示了另一个同等关键、却常被忽视的维度——**Off-Policy Length / Compute-Budget Gap（策略长度错位）**：
+
+- 当受训模型本身是具备长思考策略的推理模型（原生 `<think>` 均值 11K–15.8K 字节），而外源教师逆向构造的 CoT 明显偏短（均值 365–701 字符）时，SFT 不仅改变了推理内容，更直接重写了学生的 **`</think>` 停止策略与测试时计算预算（test-time compute budget）**。
+- 这种 off-policy gap 会导致模型过早结束思考，从“边推演边自检”退化为“只写高层计划、不执行约束”。
+
+### 4.2 可直接引用的三组量化证据
+1. **1:1 思考预算坍塌（Length Anchoring）**：
+   - 构造数据均值（NEU `448` / SUP `385` / AUG-SUP `365` / SSR `701` 字符）与微调后模型在 IFEval 上实际输出的思考均值（`411` / `359` / `339` / `700` 字节）几乎 **1:1 严格对齐**，相对原生 BASE（`14,954 B`）缩水 **21–44 倍**。
+2. **Think-to-Answer 长度比例彻底反转**：
+   - 原生 BASE 的 `Think / Answer` 均值比在四个基准上为 **2.1×–11.8×**（IFEval 高达 `14,954 / 1,272 = 11.8×`，MultiChallenge `4.8×`，ArenaHard `2.7×`，EQ-Bench 3 `2.1×`）；
+   - 构造 10K 数据的 `Think / Answer` 比仅为 **0.17×–0.32×**（`365–701 / 2,201`），微调后学生模型的思考/正文比例被彻底翻转。
+3. **跨 Domain 的非对称退化（Domain-Dependent Sensitivity to Policy Gap）**：
+   - 同样程度的思考长度压缩，在不同任务上造成截然不同的结果：
+     - 高度依赖过程推演、草稿试写与约束自检的任务大幅崩塌（IFEval `90.76 → 64.70–67.65`，MultiChallenge `55.31 → 24.18–30.04`，ArenaHard `12.64 → 3.19–4.72`）；
+     - 偏重正文共情表达与回复篇幅的 EQ-Bench 3 反而因正文长度增加（`5,164 B → 5,940–7,797 B`）而微涨（`30.80 → 30.87–33.02`）。
+   - **已排除的混淆因素**：训练过程数值稳定（loss 平滑收敛，最大 `grad_norm` 0.63–0.78 < 1.0）；历史 4K 对照表明将 LR 从 `1e-4` 降至 `1e-5` 虽能缓解遗忘，但仍无法消除 IFEval / MultiChallenge 的大幅退化，说明核心瓶颈在于 off-policy 长度与结构错位。
+
+### 4.3 对后续方法设计的直接启示
+逆向 CoT 构造不能只追求“无答案泄露（Anti-Rationalization）”，还必须满足 **Policy-Aligned（策略对齐）**：构造出的 `<think>` 长度分布、思考/正文比例及步骤结构（如 `EVAL/BTRK`）需与受训模型的原生思考策略及不同 domain 的计算预算需求相匹配。
+
+---
+
+## 5. 下一步构造与验证原则
 
 1. **先做 2K 级控制实验验证机制**：
    - 用 BASE 原生正确长 CoT（on-policy 自蒸馏）+ `LR=1e-5` LoRA 跑对照，彻底隔离“训练配方问题”与“数据构造问题”。
