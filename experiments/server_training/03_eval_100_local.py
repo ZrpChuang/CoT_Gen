@@ -60,8 +60,11 @@ def split_think(text: str) -> tuple[str, str]:
 class LocalLoRAGenerator:
     def __init__(self, base_dir: str, lora_dir: str | None):
         self.tokenizer = AutoTokenizer.from_pretrained(base_dir, trust_remote_code=True)
+        self.tokenizer.padding_side = "left"
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token_id = self.tokenizer.eos_token_id
         model = AutoModelForCausalLM.from_pretrained(
-            base_dir, torch_dtype=torch.bfloat16, attn_implementation="sdpa", device_map={"": 0}, trust_remote_code=True
+            base_dir, dtype=torch.bfloat16, attn_implementation="sdpa", device_map={"": 0}, trust_remote_code=True
         )
         if lora_dir:
             model = PeftModel.from_pretrained(model, lora_dir)
@@ -69,9 +72,9 @@ class LocalLoRAGenerator:
         self.model = model
 
     @torch.inference_mode()
-    def generate(self, messages: list[dict], max_new_tokens: int = 8192, temperature: float = 0.6) -> dict:
-        prompt_str = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inputs = self.tokenizer(prompt_str, return_tensors="pt").to(self.model.device)
+    def generate_batch(self, batch_messages: list[list[dict]], max_new_tokens: int = 8192, temperature: float = 0.6) -> list[dict]:
+        prompt_strs = [self.tokenizer.apply_chat_template(m, tokenize=False, add_generation_prompt=True) for m in batch_messages]
+        inputs = self.tokenizer(prompt_strs, return_tensors="pt", padding=True).to(self.model.device)
         in_len = inputs["input_ids"].shape[1]
         out_ids = self.model.generate(
             **inputs,
@@ -80,12 +83,26 @@ class LocalLoRAGenerator:
             temperature=temperature if temperature > 0 else None,
             top_p=0.95 if temperature > 0 else None,
             eos_token_id=self.tokenizer.eos_token_id,
+            pad_token_id=self.tokenizer.pad_token_id,
         )
-        gen_ids = out_ids[0][in_len:]
-        raw = self.tokenizer.decode(gen_ids, skip_special_tokens=True)
-        reasoning, answer = split_think(raw)
-        r_tok = len(self.tokenizer(reasoning, add_special_tokens=False)["input_ids"]) if reasoning else 0
-        return {"answer": answer, "reasoning": reasoning, "output_tokens": int(len(gen_ids)), "reasoning_tokens": r_tok}
+        results = []
+        eos_id = self.tokenizer.eos_token_id
+        pad_id = self.tokenizer.pad_token_id
+        for row_ids in out_ids:
+            gen_ids = row_ids[in_len:]
+            # Trim trailing pad/eos tokens for accurate token count
+            valid = gen_ids.tolist()
+            while valid and valid[-1] in (eos_id, pad_id):
+                valid.pop()
+            raw = self.tokenizer.decode(valid, skip_special_tokens=True)
+            reasoning, answer = split_think(raw)
+            r_tok = len(self.tokenizer(reasoning, add_special_tokens=False)["input_ids"]) if reasoning else 0
+            results.append({"answer": answer, "reasoning": reasoning, "output_tokens": len(valid), "reasoning_tokens": r_tok})
+        return results
+
+    @torch.inference_mode()
+    def generate(self, messages: list[dict], max_new_tokens: int = 8192, temperature: float = 0.6) -> dict:
+        return self.generate_batch([messages], max_new_tokens=max_new_tokens, temperature=temperature)[0]
 
 
 def load_questions(bench: str, manifest: dict) -> list[dict]:
@@ -133,6 +150,7 @@ def main():
     ap.add_argument("--judge", default="openai/gpt-6.2-sol")
     ap.add_argument("--fal-key-file", default=str(Path.home() / ".config/cot_gen/fal.key"))
     ap.add_argument("--max-new-tokens", type=int, default=8192)
+    ap.add_argument("--batch-size", type=int, default=1)
     ap.add_argument("--benches", nargs="+", default=["ifeval", "multi_challenge", "arena_hard_v2"])
     ap.add_argument("--work-dir", required=True)
     args = ap.parse_args()
@@ -159,18 +177,18 @@ def main():
                 if l.strip():
                     r = json.loads(l)
                     existing[str(r["id"])] = r
-        print(f"[{bench}] generating: existing={len(existing)} total={len(qs)}", flush=True)
-        for idx, q in enumerate(qs, 1):
-            if str(q["id"]) in existing:
-                continue
-            msgs = q["CONVERSATION"] if bench == "multi_challenge" else [{"role": "user", "content": q["prompt"]}]
-            out = gen.generate(msgs, max_new_tokens=args.max_new_tokens)
-            row = {"id": str(q["id"]), **out}
+        print(f"[{bench}] generating: existing={len(existing)} total={len(qs)} batch_size={args.batch_size}", flush=True)
+        todo = [q for q in qs if str(q["id"]) not in existing]
+        for start in range(0, len(todo), args.batch_size):
+            chunk = todo[start : start + args.batch_size]
+            batch_msgs = [q["CONVERSATION"] if bench == "multi_challenge" else [{"role": "user", "content": q["prompt"]}] for q in chunk]
+            outs = gen.generate_batch(batch_msgs, max_new_tokens=args.max_new_tokens)
             with rpath.open("a") as f:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
-            existing[str(q["id"])] = row
-            if idx % 10 == 0 or idx == len(qs):
-                print(f"[{bench}] gen {len(existing)}/{len(qs)}", flush=True)
+                for q, out in zip(chunk, outs):
+                    row = {"id": str(q["id"]), **out}
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    existing[str(q["id"])] = row
+            print(f"[{bench}] gen {len(existing)}/{len(qs)}", flush=True)
 
         avg_r_tok = round(statistics.mean(existing[str(q["id"])]["reasoning_tokens"] for q in qs), 1)
         avg_out_tok = round(statistics.mean(existing[str(q["id"])]["output_tokens"] for q in qs), 1)
