@@ -128,7 +128,7 @@ def main():
         learning_rate=args.lr,
         num_train_epochs=args.epochs,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.05,
+        warmup_steps=max(1, int(len(ds) // args.grad_accum * args.epochs * 0.05)),
         weight_decay=0.01,
         max_grad_norm=1.0,
         bf16=True,
