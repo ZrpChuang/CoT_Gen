@@ -84,8 +84,17 @@ def main():
         os.environ["WANDB_PROJECT"] = args.wandb_project
         if args.wandb_entity:
             os.environ["WANDB_ENTITY"] = args.wandb_entity
+        if not os.environ.get("WANDB_MODE"):
+            try:
+                import urllib.request
+                with urllib.request.urlopen("https://api.wandb.ai/graphql", timeout=5) as _:
+                    pass
+            except Exception as e:
+                if "403" in str(e) or "timed out" in str(e).lower():
+                    os.environ["WANDB_MODE"] = "offline"
+                    print(f"[wandb] api.wandb.ai unreachable ({e}); switching to WANDB_MODE=offline", flush=True)
         report_to = "wandb"
-        print(f"[wandb] enabled project={args.wandb_project} entity={args.wandb_entity} run={args.wandb_run_name}", flush=True)
+        print(f"[wandb] enabled mode={os.environ.get('WANDB_MODE', 'online')} project={args.wandb_project} entity={args.wandb_entity} run={args.wandb_run_name}", flush=True)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lora_dir = out_dir / "lora"
