@@ -8,6 +8,7 @@
 
 | 日期 | 文档 | 核心内容 |
 |---|---|---|
+| 2026-12-19 | [2026-12-18_qwen3.5-397b-a17b_2k_eval100.md](2026-12-18_qwen3.5-397b-a17b_2k_eval100.md) | 同代大教师 `Qwen3.5-397B-A17B` 2K Long-CoT LoRA SFT 验收结论（Arena-Hard **+4.92**、MultiChallenge 持平、IFEval 未截断 96.5%、初始 Loss 0.59 实证 Policy Gap 缩小） |
 | 2026-12-18 | [2026-12-18_cot_length_and_data_review.md](2026-12-18_cot_length_and_data_review.md) | 原生 CoT vs 构造 CoT 长度对比、**Off-Policy Length Gap 论文实证素材**、10K 数据质量复盘、LoRA 稳定性排查 |
 | 2026-12-18 | [2026-12-18_domain_cot_survey.md](2026-12-18_domain_cot_survey.md) | 四大 Domain（可验证推理 / 严格指令遵循 / 开放写作 / 通用对话）CoT 构造文献调研与方案/Baseline 重新选型 |
 

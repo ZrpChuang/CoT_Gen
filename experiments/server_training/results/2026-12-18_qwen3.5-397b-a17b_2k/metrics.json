@@ -1,0 +1,81 @@
+{
+  "run_name": "2026-12-18_qwen3.5-397b-a17b_2k",
+  "date": "2026-12-19",
+  "student_base": "Qwen/Qwen3.5-9B",
+  "teacher_model": "qwen/qwen3.5-397b-a17b",
+  "judge_model": "openai/gpt-6.2-sol",
+  "rollout": {
+    "requested": 2000,
+    "errors": 0,
+    "dropped_incomplete_or_empty": 14,
+    "kept_for_sft": 1986,
+    "total_output_tokens": 6184699,
+    "total_reasoning_tokens": 4029278,
+    "avg_reasoning_tokens": 2014.6,
+    "exact_api_cost_usd": 25.8965
+  },
+  "training": {
+    "method": "BF16 LoRA SFT (all-linear)",
+    "kept_examples": 1931,
+    "skipped_gt_8192": 55,
+    "max_seq_len": 8192,
+    "lr": 1e-05,
+    "epochs": 1,
+    "rank": 16,
+    "alpha": 32,
+    "global_batch": 32,
+    "steps": 61,
+    "train_loss": 0.5666741631070121,
+    "runtime_s": 8260.4,
+    "peak_vram_gib": 42.09,
+    "history": [
+      {"step": 5, "epoch": 0.08286, "loss": 0.5886, "grad_norm": 0.1558, "learning_rate": 9.993e-06},
+      {"step": 10, "epoch": 0.1657, "loss": 0.5621, "grad_norm": 0.1386, "learning_rate": 9.738e-06},
+      {"step": 15, "epoch": 0.2486, "loss": 0.5787, "grad_norm": 0.1357, "learning_rate": 9.138e-06},
+      {"step": 20, "epoch": 0.3314, "loss": 0.5467, "grad_norm": 0.1342, "learning_rate": 8.237e-06},
+      {"step": 25, "epoch": 0.4143, "loss": 0.5478, "grad_norm": 0.1221, "learning_rate": 7.099e-06},
+      {"step": 30, "epoch": 0.4972, "loss": 0.5750, "grad_norm": 0.1274, "learning_rate": 5.809e-06},
+      {"step": 35, "epoch": 0.5800, "loss": 0.5518, "grad_norm": 0.1116, "learning_rate": 4.459e-06},
+      {"step": 40, "epoch": 0.6629, "loss": 0.5620, "grad_norm": 0.1105, "learning_rate": 3.149e-06},
+      {"step": 45, "epoch": 0.7457, "loss": 0.5665, "grad_norm": 0.1101, "learning_rate": 1.974e-06},
+      {"step": 50, "epoch": 0.8286, "loss": 0.5879, "grad_norm": 0.1098, "learning_rate": 1.02e-06},
+      {"step": 55, "epoch": 0.9114, "loss": 0.5701, "grad_norm": 0.1131, "learning_rate": 3.551e-07},
+      {"step": 60, "epoch": 0.9943, "loss": 0.5475, "grad_norm": 0.1114, "learning_rate": 2.931e-08}
+    ]
+  },
+  "eval_100": {
+    "seed": 20261218,
+    "max_new_tokens": 8192,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "benches": {
+      "ifeval": {
+        "metrics": {
+          "prompt_strict": {"score": 83.0, "ci95": [74.45, 89.11], "n": 100},
+          "prompt_loose": {"score": 85.0, "ci95": [76.72, 90.69], "n": 100}
+        },
+        "avg_reasoning_tokens": 2426.9,
+        "avg_output_tokens": 3808.2,
+        "truncated_at_8k": 15,
+        "no_think_close_at_8k": 14,
+        "non_truncated_strict_estimate": "83/86 (96.51%)"
+      },
+      "multi_challenge": {
+        "metrics": {
+          "overall": {"score": 55.0, "ci95": [45.24, 64.39], "n": 100}
+        },
+        "avg_reasoning_tokens": 2128.7,
+        "avg_output_tokens": 3631.1,
+        "truncated_at_8k": 13
+      },
+      "arena_hard_v2": {
+        "metrics": {
+          "hard_prompt": {"score": 17.56, "n": 100}
+        },
+        "avg_reasoning_tokens": 2460.2,
+        "avg_output_tokens": 5009.5,
+        "truncated_at_8k": 27
+      }
+    }
+  }
+}
