@@ -72,7 +72,12 @@
         },
         "avg_reasoning_tokens": 2128.7,
         "avg_output_tokens": 3631.1,
-        "truncated_at_8k": 13
+        "truncated_at_8k": 13,
+        "rerun_16k": {
+          "max_new_tokens": 16384,
+          "overall": {"score": 57.0, "ci95": [47.22, 66.27], "n": 100},
+          "avg_reasoning_tokens": 2527.0
+        }
       },
       "arena_hard_v2": {
         "metrics": {
