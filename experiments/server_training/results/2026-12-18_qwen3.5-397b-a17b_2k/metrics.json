@@ -58,7 +58,13 @@
         "avg_output_tokens": 3808.2,
         "truncated_at_8k": 15,
         "no_think_close_at_8k": 14,
-        "non_truncated_strict_estimate": "83/86 (96.51%)"
+        "non_truncated_strict_estimate": "83/86 (96.51%)",
+        "rerun_16k": {
+          "max_new_tokens": 16384,
+          "prompt_strict": {"score": 94.0, "ci95": [87.52, 97.22], "n": 100},
+          "prompt_loose": {"score": 96.0, "ci95": [90.16, 98.43], "n": 100},
+          "avg_reasoning_tokens": 3082.3
+        }
       },
       "multi_challenge": {
         "metrics": {
